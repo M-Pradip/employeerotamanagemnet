@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  Manager
+  Employee
+}
+
+enum LeaveStatus {
+  Pending
+  Approved
+  Rejected
+}
+
+model Employee {
+  id           String         @id @default(cuid())
+  fullName     String
+  email        String         @unique
+  password     String
+  role         Role           @default(Employee)
+  department   String?
+  createdAt    DateTime       @default(now())
+  schedules    Schedule[]
+  leaveRequests LeaveRequest[]
+}
+
+model Shift {
+  id        String     @id @default(cuid())
+  name      String
+  startTime String
+  endTime   String
+  schedules Schedule[]
+}
+
+model Schedule {
+  id         String   @id @default(cuid())
+  employeeId  String
+  shiftId     String
+  workDate    DateTime
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  shift       Shift    @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, workDate])
+  @@index([workDate])
+}
+
+model LeaveRequest {
+  id        String      @id @default(cuid())
+  employeeId String
+  startDate DateTime
+  endDate   DateTime
+  reason    String
+  status    LeaveStatus @default(Pending)
+  createdAt DateTime    @default(now())
+  employee  Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, status])
+  @@index([startDate, endDate])
+}
